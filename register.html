@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Registrar CargaOrbita</title>
+<body style="font-family:sans-serif;max-width:560px;margin:40px auto;padding:0 16px">
+<h1>Registrar CargaOrbita en Tesla Europa</h1>
+<p>Esta pagina se ejecuta solo en tu navegador. El secreto no se guarda ni se envia a ningun sitio que no sea Tesla.</p>
+<label>Client ID<br><input id="cid" style="width:100%"></label><br><br>
+<label>Client Secret<br><input id="secret" type="password" style="width:100%"></label><br><br>
+<button id="go">Registrar dominio</button>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  out.textContent = 'Pidiendo token a Tesla...';
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: document.getElementById('cid').value.trim(),
+      client_secret: document.getElementById('secret').value.trim(),
+      audience: 'https://fleet-api.prd.eu.vn.cloud.tesla.com',
+      scope: 'openid vehicle_device_data vehicle_charging_cmds'
+    });
+    const t = await fetch('https://auth.tesla.com/oauth2/v3/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+    const tj = await t.json();
+    if (!tj.access_token) { out.textContent = 'Error token: ' + JSON.stringify(tj); return; }
+    out.textContent = 'Token OK. Registrando dominio...';
+    const r = await fetch('https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + tj.access_token},
+      body: JSON.stringify({domain:'carga.mismaorbita.com'})
+    });
+    out.textContent = 'Respuesta ' + r.status + ': ' + (await r.text());
+  } catch(e) { out.textContent = 'Error: ' + e; }
+};
+</script></body></html>
